@@ -5,4 +5,4 @@ description: Use when the user types /hyperspeed-help, or asks how hyperspeed wo
 
 # /hyperspeed-help
 
-Read `../hyperspeed/SKILL.md`, relative to this skill's base directory. Print its sections 1, 2 and 4 as they are, then stop. Do not run anything else.
+Read `../hyperspeed/SKILL.md`, relative to this skill's base directory. Print its sections 1, 2 and 9 as they are, then stop. Do not run anything else.

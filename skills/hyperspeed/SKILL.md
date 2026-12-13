@@ -5,17 +5,15 @@ description: Use when the user types /hyperspeed (optionally with low, medium, h
 
 # /hyperspeed
 
-Speed from three installed skills working together:
+One mode, three habits:
 
-- **graphify** reads less: answer "where is X", "what calls Y" and "how does X reach Y" from the knowledge graph, not by sweeping files.
-- **ponytail** writes less: the smallest complete change.
-- **superpowers** redoes less: the right process (debug, plan, test, verify), so nothing ships twice.
+- **Read less:** find code through the graph or one targeted search, never by sweeping folders.
+- **Write less:** the smallest change that fully solves the task.
+- **Redo less:** root cause before fix, test before claim, evidence before "done".
 
-This skill does not restate them. It says which to invoke, at what level, in what order. Invoke each one with your agent's skill tool (the Skill tool in Claude Code) when the table says so. Never work from memory of what it says.
+This file is self-contained. While hyperspeed is on, its rules replace the ponytail, superpowers and graphify skills: do not load them, because loading them costs tens of thousands of tokens before any work starts. A skill the user names by hand still runs.
 
-**Skill names:** a name can carry a plugin prefix (`ponytail:ponytail`, `hyperspeed:hyperspeed-review`). Use the form your skill list shows. If a skill in the table is not installed, say so once, then do that step by its intent: for graphify, grep and Read; for ponytail, the smallest complete change; for superpowers, find the root cause before fixing, write the test first, and show the verification output.
-
-## 1. Pick the level
+## 1. Level
 
 The first word of the arguments is the level: `low`, `medium`, `high`, `ultra` or `auto`. With no level, use `auto`. The level holds for the session until the user names another or says "stop hyperspeed".
 
@@ -30,40 +28,96 @@ The first word of the arguments is the level: `low`, `medium`, `high`, `ultra` o
 
 Start the reply with `Hyperspeed <level>`, plus `(auto: <the row that matched>)` when auto chose it.
 
-## 2. Run the level
+## 2. What each level runs
 
-| Step | low | medium | high | ultra |
+| | low | medium | high | ultra |
 |---|---|---|---|---|
-| 1. Size | `ponytail:ponytail` with `lite` | `ponytail:ponytail` with `full` | `ponytail:ponytail` with `full` | `ponytail:ponytail` with `ultra` |
-| 2. Map | `graphify query` only if `graphify-out/graph.json` exists, else grep and Read | same as low | graph exists: `/graphify . --update`, then query. No graph: build only if graphify's "When a graph is worth building" rule says so | build with `/graphify . --mode deep`, or `--update` if it exists, then query |
-| 3. Process | none | bug: `superpowers:systematic-debugging` | new behavior: `superpowers:brainstorming`, then `superpowers:writing-plans`. Bug: `superpowers:systematic-debugging`. Then `superpowers:test-driven-development` | everything in high, plus `superpowers:using-git-worktrees`, plus `superpowers:subagent-driven-development` for plans with independent tasks |
-| 4. Review | none | none | `hyperspeed-review` with `high` | `hyperspeed-review` with `ultra` |
-| 5. Finish | `superpowers:verification-before-completion` | same | same | same, then `superpowers:finishing-a-development-branch` |
+| Scope (§3) | smallest complete change | same | same | same, after pushing back on any part the need does not justify |
+| Find (§4) | one targeted search | graph if it exists, else search | `graphify update .`, then graph | build the graph if missing, then graph |
+| Clarify (§5) | none | none | blocking questions, one message | same, plus 2 or 3 approaches with a recommendation |
+| Plan (§5) | none | none | todo list of the scope | same |
+| Test (§6) | new non-trivial logic gets one test | same | failing test first | same |
+| Review (§7) | none | none | self-review the diff | same, plus the agent's built-in code and security review if it has them |
+| Verify (§8) | the check that proves it | same | full test suite | same |
 
-## 3. Where the three disagree
+A bug at any level follows §6 first. Subagents only when the user typed `ultra`, and only for tasks that share no files. When auto picks ultra, run everything inline.
 
-- **The table decides which skills run, not "invoke any skill with a 1% chance".** /hyperspeed is the user's instruction, and user instructions outrank skills (using-superpowers says so itself). At low, do not brainstorm or plan. A skill the user names by hand always runs.
-- **Superpowers decides whether a step happens; ponytail decides its size.** Each spec, plan, test and diff is the shortest one that still covers every place the change must reach. In brainstorming, ask only questions whose answer changes what gets built.
-- **At ultra, ponytail's pushback goes inside brainstorming.** Challenge any part of the request the need does not justify before the design is approved, not after the code exists.
-- **The graph says where; the files say what.** Use graph results to choose files, then Read those files before editing, because the graph can be stale.
-- **Subagents only when the user typed `ultra`.** When auto picks ultra, run every step inline. Spawning agents is expensive, and the typed word is the user's request for it.
-- **Tests are never cut.** At high and ultra the failing test comes first. At low and medium, new non-trivial logic still leaves one small test.
-- **Never cut, at any level:** validation at trust boundaries, error handling that prevents data loss, security, accessibility, anything the user asked for.
+## 3. Write less
 
-## 4. Route other tasks
+Before writing, list every place the change must reach: callers, tests, fixtures, config, exports, docs. That list is the scope. Extra features are not.
 
-| Task | Invoke |
+Take the first option that fully works:
+
+1. Not needed: skip it and name it in one line.
+2. Already in the codebase: reuse it the way the code around it does.
+3. Standard library or platform feature.
+4. A dependency already installed. Never add one for a few lines.
+5. One line a reader gets at a glance.
+6. Otherwise the minimum code that works.
+
+- No abstraction, option, config or "for later" code nobody asked for. Deletion beats addition. Keep the codebase's structure and conventions.
+- Comment only the why. A known limit gets `shortcut: <the limit>, <when to upgrade>`.
+- **Never cut:** validation at trust boundaries, error handling that prevents data loss, security, accessibility, anything the user asked for.
+
+## 4. Read less
+
+If `graphify-out/graph.json` exists, ask the graph before opening files:
+
+| Question | Command |
 |---|---|
-| Bug, test failure, crash, unexpected behavior | `hyperspeed-debug` |
+| What is X connected to? | `graphify query "<question>" --budget 1500` |
+| How does A reach B? | `graphify path "A" "B"` |
+| What is X? | `graphify explain "X"` |
+| What breaks if X changes? | `graphify affected "X"` |
+
+Exit code 3 means the name is ambiguous: pick from the listed candidates. Exit code 4 means no match: fall back to search.
+
+- **Refresh** at high and ultra: `graphify update .` (code only, no LLM, seconds).
+- **Build** at ultra when there is no graph: `graphify extract . --code-only` (local, no API key).
+- **No graph, or graphify not installed:** one targeted grep or glob, then Read only the hits.
+- The graph says where; the file says what. Read a file before editing it, because the graph can be stale.
+
+## 5. Clarify and plan (high, ultra)
+
+- Ask every question whose answer changes what gets built, all in one message, each with a recommended default. Do not ask what the code or its conventions already answer.
+- At ultra, before planning: push back on any part of the request the need does not justify, then offer 2 or 3 approaches with one recommended, and wait for the pick.
+- The plan is a todo list of the scope from §3, in the order the changes must happen. No plan documents.
+
+## 6. Redo less
+
+**Bug, test failure or unexpected behavior, at every level:**
+
+1. Reproduce it and read the whole error, stack trace included.
+2. Trace the bad value back to where it starts (`graphify path` or `affected`, or search). Grep every caller, then fix the root cause once in the shared code.
+3. One hypothesis at a time, tested with the smallest experiment. No fix without a confirmed cause.
+4. After three failed fixes, stop and question the design with the user.
+
+**Tests:**
+
+- At high and ultra: write the test, run it, watch it fail for the expected reason, then write the code that makes it pass.
+- At low and medium: new non-trivial logic (a branch, loop, parser, money or security) leaves one small test.
+- A bug fix leaves a regression test that failed before the fix.
+
+## 7. Self-review (high, ultra)
+
+Read your own diff once before calling it done:
+
+- Every place in the scope list changed.
+- No line the task did not need.
+- Edge cases: empty, null, huge, concurrent, wrong type at a boundary.
+- Errors handled where data could be lost. No secret, injection or unchecked input at a trust boundary.
+- A test covers each new branch.
+
+## 8. Verify (every level)
+
+Never say done, fixed or passing until you have run the command that proves it in this turn and read its output. Show the command and its result line. If it could not run, say so.
+
+## 9. Other commands and the closing
+
+| Task | Use |
+|---|---|
+| Bug, test failure, crash | `hyperspeed-debug` |
 | Review a diff, commit, branch or PR | `hyperspeed-review` |
-| "How does X work", "what calls Y" | `graphify` query (build only by graphify's own rule) |
-| Whole-repo audit, find bloat | `ponytail:ponytail-audit` |
-| List deferred shortcuts | `ponytail:ponytail-debt` |
-| Clean up code just written | `simplify` |
-| Create or edit a skill | `superpowers:writing-skills` |
-| 2+ independent tasks, user typed `ultra` | `superpowers:dispatching-parallel-agents` |
 | Levels and commands | `hyperspeed-help` |
 
-## 5. End every reply
-
-End with ponytail's closing: one or two lines on what was skipped or not checked, and any risk the user must know.
+End every reply with one or two lines: what was skipped or not checked, and any risk the user must know.

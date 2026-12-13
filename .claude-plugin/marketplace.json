@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "hyperspeed",
-      "description": "graphify + ponytail + superpowers as one mode with levels.",
+      "description": "Read less, write less, redo less: one self-contained coding mode with levels.",
       "source": "./",
       "category": "productivity"
     }
