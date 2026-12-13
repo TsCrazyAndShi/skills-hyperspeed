@@ -11,6 +11,24 @@
       "description": "Read less, write less, redo less: one self-contained coding mode with levels.",
       "source": "./",
       "category": "productivity"
+    },
+    {
+      "name": "superpowers",
+      "description": "Skills for TDD, debugging, planning and review.",
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers"
+      },
+      "category": "productivity"
+    },
+    {
+      "name": "ponytail",
+      "description": "Lazy senior dev mode: the smallest change that works.",
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      },
+      "category": "productivity"
     }
   ]
 }
