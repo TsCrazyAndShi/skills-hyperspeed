@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "hyperspeed",
+  "owner": {
+    "name": "TsCrazyAndShi",
+    "url": "https://github.com/TsCrazyAndShi"
+  },
+  "plugins": [
+    {
+      "name": "hyperspeed",
+      "description": "graphify + ponytail + superpowers as one mode with levels.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}
