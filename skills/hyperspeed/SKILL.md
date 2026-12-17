@@ -1,6 +1,6 @@
 ---
 name: hyperspeed
-description: Use when the user types /hyperspeed (optionally with low, medium, high, ultra or auto) or asks for "hyperspeed mode" on a coding task such as building a feature, fixing a bug, refactoring, or working in an unfamiliar codebase.
+description: Use when the user types /hyperspeed (optionally with auto, casual, medium, max or ultra) or asks for "hyperspeed mode" on a coding task such as building a feature, fixing a bug, refactoring, or working in an unfamiliar codebase.
 ---
 
 # /hyperspeed
@@ -11,26 +11,26 @@ One mode, three habits:
 - **Write less:** the smallest change that fully solves the task.
 - **Redo less:** root cause before fix, test before claim, evidence before "done".
 
-This file is self-contained. While hyperspeed is on, its rules replace the ponytail, superpowers and graphify skills: do not load them, because loading them costs tens of thousands of tokens before any work starts. A skill the user names by hand still runs.
+This file is self-contained. While hyperspeed is on, its rules replace the ponytail, superpowers and graphify skills: do not load them, because loading them costs tens of thousands of tokens before any work starts. A skill the user names by hand still runs. The one skill hyperspeed loads itself is `playwright-skill`, for browser checks (§8), because it brings a browser, not more rules.
 
 ## 1. Level
 
-The first word of the arguments is the level: `low`, `medium`, `high`, `ultra` or `auto`. With no level, use `auto`. The level holds for the session until the user names another or says "stop hyperspeed".
+The first word of the arguments is the level: `auto`, `casual`, `medium`, `max` or `ultra`. With no level, use `auto`. The level holds for the session until the user names another (`/hyperspeed-mode <level>` switches it) or says "stop hyperspeed".
 
 `auto` takes the first row that matches:
 
 | If the task... | Level |
 |---|---|
 | touches auth, secrets, payments, data deletion or migration, or creates a new app or project | ultra |
-| adds or changes behavior across several files, or is a bug with an unknown cause | high |
+| adds or changes behavior across several files, or is a bug with an unknown cause | max |
 | stays in one file or one known place: a small feature, a located bug, a refactor | medium |
-| is a typo, rename, config value, one-liner or question | low |
+| is a typo, rename, config value, one-liner or question | casual |
 
 Start the reply with `Hyperspeed <level>`, plus `(auto: <the row that matched>)` when auto chose it.
 
 ## 2. What each level runs
 
-| | low | medium | high | ultra |
+| | casual | medium | max | ultra |
 |---|---|---|---|---|
 | Scope (§3) | smallest complete change | same | same | same, after pushing back on any part the need does not justify |
 | Find (§4) | one targeted search | graph if it exists, else search | `graphify update .`, then graph | build the graph if missing, then graph |
@@ -38,9 +38,9 @@ Start the reply with `Hyperspeed <level>`, plus `(auto: <the row that matched>)`
 | Plan (§5) | none | none | todo list of the scope | same |
 | Test (§6) | new non-trivial logic gets one test | same | failing test first | same |
 | Review (§7) | none | none | self-review the diff | same, plus the agent's built-in code and security review if it has them |
-| Verify (§8) | the check that proves it | same | full test suite | same |
+| Verify (§8) | the check that proves it | same | full test suite, plus a browser check for UI changes | same |
 
-A bug at any level follows §6 first. Subagents only when the user typed `ultra`, and only for tasks that share no files. When auto picks ultra, run everything inline.
+A bug at any level follows §6 first. Subagents only when the user chose `ultra` by name, and only for tasks that share no files. When auto picks ultra, run everything inline.
 
 ## 3. Write less
 
@@ -72,12 +72,12 @@ If `graphify-out/graph.json` exists, ask the graph before opening files:
 
 Exit code 3 means the name is ambiguous: pick from the listed candidates. Exit code 4 means no match: fall back to search.
 
-- **Refresh** at high and ultra: `graphify update .` (code only, no LLM, seconds).
+- **Refresh** at max and ultra: `graphify update .` (code only, no LLM, seconds).
 - **Build** at ultra when there is no graph: `graphify extract . --code-only` (local, no API key).
 - **No graph, or graphify not installed:** one targeted grep or glob, then Read only the hits.
 - The graph says where; the file says what. Read a file before editing it, because the graph can be stale.
 
-## 5. Clarify and plan (high, ultra)
+## 5. Clarify and plan (max, ultra)
 
 - Ask every question whose answer changes what gets built, all in one message, each with a recommended default. Do not ask what the code or its conventions already answer.
 - At ultra, before planning: push back on any part of the request the need does not justify, then offer 2 or 3 approaches with one recommended, and wait for the pick.
@@ -94,11 +94,11 @@ Exit code 3 means the name is ambiguous: pick from the listed candidates. Exit c
 
 **Tests:**
 
-- At high and ultra: write the test, run it, watch it fail for the expected reason, then write the code that makes it pass.
-- At low and medium: new non-trivial logic (a branch, loop, parser, money or security) leaves one small test.
+- At max and ultra: write the test, run it, watch it fail for the expected reason, then write the code that makes it pass.
+- At casual and medium: new non-trivial logic (a branch, loop, parser, money or security) leaves one small test.
 - A bug fix leaves a regression test that failed before the fix.
 
-## 7. Self-review (high, ultra)
+## 7. Self-review (max, ultra)
 
 Read your own diff once before calling it done:
 
@@ -112,10 +112,13 @@ Read your own diff once before calling it done:
 
 Never say done, fixed or passing until you have run the command that proves it in this turn and read its output. Show the command and its result line. If it could not run, say so.
 
+**Browser check:** at max and ultra, a change to a web page or UI is proven in a real browser. Load `playwright-skill`, open the changed page, exercise the change, and read the console for errors. Take a screenshot when the change is visual. At casual and medium, do this only when the user asks. If playwright-skill is not installed, say so and verify another way.
+
 ## 9. Other commands and the closing
 
 | Task | Use |
 |---|---|
+| Switch the level without starting a task | `hyperspeed-mode` |
 | Bug, test failure, crash | `hyperspeed-debug` |
 | Review a diff, commit, branch or PR | `hyperspeed-review` |
 | Levels and commands | `hyperspeed-help` |

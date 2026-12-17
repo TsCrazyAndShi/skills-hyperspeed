@@ -29,6 +29,24 @@
         "repo": "DietrichGebert/ponytail"
       },
       "category": "productivity"
+    },
+    {
+      "name": "graphify",
+      "description": "Knowledge graph of code and docs, with query, path and explain tools.",
+      "source": {
+        "source": "github",
+        "repo": "Graphify-Labs/graphify"
+      },
+      "category": "productivity"
+    },
+    {
+      "name": "playwright-skill",
+      "description": "Browser automation with Playwright for checking web pages and UI changes.",
+      "source": {
+        "source": "github",
+        "repo": "lackeyjb/playwright-skill"
+      },
+      "category": "productivity"
     }
   ]
 }

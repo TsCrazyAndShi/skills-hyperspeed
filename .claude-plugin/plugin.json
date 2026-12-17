@@ -1,7 +1,7 @@
 {
   "name": "hyperspeed",
   "version": "1.0.0",
-  "description": "One self-contained /hyperspeed mode: read less (code graph), write less (smallest complete change), redo less (root cause, test first, verify), with low, medium, high, ultra and auto levels.",
+  "description": "One self-contained /hyperspeed mode: read less (code graph), write less (smallest complete change), redo less (root cause, test first, verify), with auto, casual, medium, max and ultra levels.",
   "author": {
     "name": "TsCrazyAndShi",
     "url": "https://github.com/TsCrazyAndShi"

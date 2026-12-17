@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Install hyperspeed and its dependencies (graphify, superpowers, ponytail) into the skill
-folders of Claude Code (~/.claude/skills) and other agents (~/.agents/skills).
+"""Install hyperspeed and its dependencies (graphify, superpowers, ponytail, playwright-skill) into
+the skill folders of Claude Code (~/.claude/skills) and other agents (~/.agents/skills).
 
 Safe to rerun: it updates what it installed and never overwrites a skill it did not install."""
 import shutil
@@ -14,33 +14,49 @@ CLAUDE = HOME / ".claude" / "skills"
 AGENTS = HOME / ".agents" / "skills"
 CACHE = HOME / ".hyperspeed" / "deps"
 MARK = ".installed-by-hyperspeed"
-# name: (git url, one of its skills, used to spot it already installed as a Claude Code plugin)
+# name: (git url, one of its skills to spot it already installed as a Claude Code plugin, setup command)
 DEPS = {
-    "superpowers": ("https://github.com/obra/superpowers.git", "brainstorming"),
-    "ponytail": ("https://github.com/DietrichGebert/ponytail.git", "ponytail"),
+    "superpowers": ("https://github.com/obra/superpowers.git", "brainstorming", None),
+    "ponytail": ("https://github.com/DietrichGebert/ponytail.git", "ponytail", None),
+    # Its setup needs Node.js 20+ and downloads Playwright and Chromium.
+    "playwright-skill": ("https://github.com/lackeyjb/playwright-skill.git", "playwright-skill", ["npm", "run", "setup"]),
 }
 
 
-def run(*cmd):
+def run(*cmd, cwd=None):
     print("  $", " ".join(cmd))
-    return subprocess.run(cmd).returncode == 0
+    return subprocess.run(cmd, cwd=cwd).returncode == 0
 
 
 def skills_in(repo):
     return [d for d in sorted((repo / "skills").iterdir()) if (d / "SKILL.md").is_file()]
 
 
+def linked(path):
+    # A symlink or junction made by another tool (such as `npx skills`): never delete or replace through it.
+    return path.resolve() != path.parent.resolve() / path.name
+
+
 def copy_skill(src, dest, own):
     target = dest / src.name
+    if linked(target) or (target.exists() and not own and not (target / MARK).exists()):
+        print(f"  kept {target} (not installed by hyperspeed)")
+        return False
     if target.exists():
-        if not own and not (target / MARK).exists():
-            print(f"  kept {target} (not installed by hyperspeed)")
-            return
         shutil.rmtree(target)
     shutil.copytree(src, target, ignore=shutil.ignore_patterns(".git"))
     if not own:
         (target / MARK).touch()
     print(f"  installed {src.name} to {dest}")
+    return True
+
+
+def set_up(cmd, target):
+    tool = shutil.which(cmd[0])
+    if not tool:
+        print(f"  WARNING: {cmd[0]} not found, so {target.name} is not set up. Install Node.js 20+ and run this again.")
+    elif not run(tool, *cmd[1:], cwd=target):
+        print(f"  WARNING: setup failed. Run `{' '.join(cmd)}` in {target}.")
 
 
 def claude_plugin_has(skill):
@@ -69,10 +85,10 @@ def install_graphify():
 def install_deps():
     git = shutil.which("git")
     if not git:
-        print("  WARNING: git not found, skipped superpowers and ponytail.")
+        print(f"  WARNING: git not found, skipped {', '.join(DEPS)}.")
         return
     CACHE.mkdir(parents=True, exist_ok=True)
-    for name, (url, probe) in DEPS.items():
+    for name, (url, probe, setup) in DEPS.items():
         repo = CACHE / name
         if (repo / ".git").is_dir():
             ok = run(git, "-C", str(repo), "pull", "--ff-only", "-q")
@@ -87,7 +103,8 @@ def install_deps():
             print(f"  {name} is already a Claude Code plugin, so it is not copied to {CLAUDE}")
         for skill in skills_in(repo):
             for dest in dests:
-                copy_skill(skill, dest, own=False)
+                if copy_skill(skill, dest, own=False) and setup:
+                    set_up(setup, dest / skill.name)
 
 
 def main():
@@ -99,7 +116,7 @@ def main():
             copy_skill(skill, dest, own=True)
     print("graphify")
     install_graphify()
-    print("superpowers and ponytail")
+    print(", ".join(DEPS))
     install_deps()
     print("Done. Start a new agent session to load the skills.")
 
