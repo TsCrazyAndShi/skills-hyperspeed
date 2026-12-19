@@ -132,6 +132,7 @@ Never say done, fixed or passing until you have run the command that proves it i
 | Task | Use |
 |---|---|
 | Switch the level without starting a task | `hyperspeed-mode` |
+| Install, check or update hyperspeed and its plugins | `hyperspeed-setup` |
 | Bug, test failure, crash | `hyperspeed-debug` |
 | Review a diff, commit, branch or PR | `hyperspeed-review` |
 | Levels and commands | `hyperspeed-help` |

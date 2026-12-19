@@ -14,6 +14,7 @@ Levels, lightest first: `casual`, `medium`, `max` and `ultra`, plus `auto`, whic
 | `/hyperspeed [level]` | Run a coding task at a level, `ultra` when none is given |
 | `/hyperspeed-debug [level]` | Find the root cause, fix it once, add a regression test, verify |
 | `/hyperspeed-review [level]` | Blast radius from the graph, size and safety checks, built-in review at ultra |
+| `/hyperspeed-setup` | Check every dependency, then ask before installing what is missing or out of date |
 | `/hyperspeed-help` | Print the levels and commands |
 
 ## How fast each level is
@@ -43,7 +44,17 @@ Pick one way per agent. Doing both in Claude Code lists every hyperspeed skill t
 - Windows: double-click `install.cmd`. It finds Python on PATH, or in the usual install folders when it isn't on PATH.
 - macOS and Linux: `python3 install.py`
 
-It copies the hyperspeed skills, superpowers, ponytail and playwright-skill into `~/.claude/skills` and `~/.agents/skills`, runs playwright-skill's setup, and installs graphify with uv, pipx or pip. Run it again to update. It replaces only what it installed: a skill you made yourself with the same name is kept, a link another tool made (such as `npx skills`) is left alone, and a dependency that Claude Code already has as a plugin is not copied there twice. Edit the skills here, not in the installed copies.
+It checks each dependency first:
+
+- **Missing:** installed. Skills go into `~/.claude/skills` and `~/.agents/skills`, playwright-skill gets its setup, and graphify comes from uv, pipx or pip.
+- **Installed:** checked for updates (new commits on GitHub, or a newer graphify on PyPI), and you are asked before each one is installed.
+- **Installed by another tool**, such as a Claude Code plugin or `npx skills`: left alone, because that tool updates it.
+
+It replaces only what it installed, so a skill you made yourself with the same name is kept. Edit the skills here, not in the installed copies.
+
+- `python install.py --check` only reports what is missing or has an update, and changes nothing.
+- `python install.py --yes` installs every update without asking.
+- `/hyperspeed-setup` does the same check from inside your agent and asks you there. It finds this folder through `~/.hyperspeed/source`, which the installer writes.
 
 **Claude Code plugin:**
 
