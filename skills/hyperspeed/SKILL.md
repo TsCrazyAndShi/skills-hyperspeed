@@ -5,17 +5,17 @@ description: Use when the user types /hyperspeed (optionally with auto, casual, 
 
 # /hyperspeed
 
-One mode, three habits:
+One mode, three habits, run through the installed plugins:
 
-- **Read less:** find code through the graph or one targeted search, never by sweeping folders.
-- **Write less:** the smallest change that fully solves the task.
-- **Redo less:** root cause before fix, test before claim, evidence before "done".
+- **Read less** with graphify: find code through the graph, not by sweeping folders.
+- **Write less** with ponytail: the smallest change that fully solves the task.
+- **Redo less** with superpowers and playwright-skill: root cause before fix, test before claim, evidence before "done".
 
-This file is self-contained. While hyperspeed is on, its rules replace the ponytail, superpowers and graphify skills: do not load them, because loading them costs tens of thousands of tokens before any work starts. A skill the user names by hand still runs. The one skill hyperspeed loads itself is `playwright-skill`, for browser checks (§8), because it brings a browser, not more rules.
+Section 2 names the plugin skill each level runs. Invoke it with your agent's skill tool (the Skill tool in Claude Code) and follow it. Never work from memory of what it says. A name can carry a plugin prefix (`superpowers:brainstorming`, `ponytail:ponytail`, `graphify:graphify`): use the form your skill list shows. If a skill is not installed, say so once, then follow the section of this file named next to it. Sections 3 to 8 are also the whole rule set for the steps that load no plugin.
 
 ## 1. Level
 
-The first word of the arguments is the level: `auto`, `casual`, `medium`, `max` or `ultra`. With no level, use `auto`. The level holds for the session until the user names another (`/hyperspeed-mode <level>` switches it) or says "stop hyperspeed".
+The first word of the arguments is the level: `auto`, `casual`, `medium`, `max` or `ultra`. With no level, use `ultra`. The level holds for the session until the user names another (`/hyperspeed-mode <level>` switches it) or says "stop hyperspeed".
 
 `auto` takes the first row that matches:
 
@@ -30,17 +30,30 @@ Start the reply with `Hyperspeed <level>`, plus `(auto: <the row that matched>)`
 
 ## 2. What each level runs
 
-| | casual | medium | max | ultra |
-|---|---|---|---|---|
-| Scope (§3) | smallest complete change | same | same | same, after pushing back on any part the need does not justify |
-| Find (§4) | one targeted search | graph if it exists, else search | `graphify update .`, then graph | build the graph if missing, then graph |
-| Clarify (§5) | none | none | blocking questions, one message | same, plus 2 or 3 approaches with a recommendation |
-| Plan (§5) | none | none | todo list of the scope | same |
-| Test (§6) | new non-trivial logic gets one test | same | failing test first | same |
-| Review (§7) | none | none | self-review the diff | same, plus the agent's built-in code and security review if it has them |
-| Verify (§8) | the check that proves it | same | full test suite, plus a browser check for UI changes | same |
+Run the rows top to bottom. Each cell names the skill to invoke, with the fallback section in brackets. "Own rules" means follow that section and load nothing.
 
-A bug at any level follows §6 first. Subagents only when the user chose `ultra` by name, and only for tasks that share no files. When auto picks ultra, run everything inline.
+| | casual | medium | max | ultra (default) |
+|---|---|---|---|---|
+| Size | own rules (§3) | `ponytail:ponytail` with `full` (§3) | same as medium | `ponytail:ponytail` with `ultra` (§3) |
+| Find | own rules (§4) | own rules (§4) | `graphify update .`, then the commands in §4 | `graphify` skill: `/graphify . --update` if the graph exists, else `/graphify .`, then query it (§4) |
+| Clarify and plan | none | none | new behavior: `superpowers:brainstorming`, then `superpowers:writing-plans` (§5) | same, plus `superpowers:using-git-worktrees` |
+| Debug | own rules (§6) | `superpowers:systematic-debugging` (§6) | same as medium | same as medium |
+| Test | own rules (§6) | own rules (§6) | `superpowers:test-driven-development` (§6) | same as max |
+| Build | inline | inline | inline | `superpowers:subagent-driven-development` for plans with independent tasks (inline) |
+| Review | none | none | `superpowers:requesting-code-review` (§7) | same, plus the built-in reviews in §7 |
+| UI check | none | none | `playwright-skill` (§8) | same as max |
+| Finish | own rules (§8) | `superpowers:verification-before-completion` (§8) | same as medium | same, then `superpowers:finishing-a-development-branch` |
+
+- Debug runs only for a bug, test failure or unexpected behavior. UI check runs only for a change to a web page or UI.
+- When auto picks ultra, build inline: subagents only when the user chose ultra, by name or as the default.
+
+**When the skills disagree:**
+
+- This table decides which skills run, not "invoke any skill with a 1% chance". A skill the user names by hand always runs.
+- Superpowers decides whether a step happens; ponytail decides its size. Each spec, plan, test and diff is the shortest one that still covers every place the change must reach. In brainstorming, ask only questions whose answer changes what gets built.
+- At ultra, ponytail's pushback goes inside brainstorming, before the design is approved.
+- The graph says where; the file says what. Read a file before editing it.
+- Tests are never cut.
 
 ## 3. Write less
 
@@ -72,20 +85,18 @@ If `graphify-out/graph.json` exists, ask the graph before opening files:
 
 Exit code 3 means the name is ambiguous: pick from the listed candidates. Exit code 4 means no match: fall back to search.
 
-- **Refresh** at max and ultra: `graphify update .` (code only, no LLM, seconds).
-- **Build** at ultra when there is no graph: `graphify extract . --code-only` (local, no API key).
+- **Build** without the graphify skill: `graphify extract . --code-only` (local, no API key). **Refresh:** `graphify update .` (code only, seconds).
 - **No graph, or graphify not installed:** one targeted grep or glob, then Read only the hits.
-- The graph says where; the file says what. Read a file before editing it, because the graph can be stale.
 
-## 5. Clarify and plan (max, ultra)
+## 5. Clarify and plan
 
 - Ask every question whose answer changes what gets built, all in one message, each with a recommended default. Do not ask what the code or its conventions already answer.
 - At ultra, before planning: push back on any part of the request the need does not justify, then offer 2 or 3 approaches with one recommended, and wait for the pick.
-- The plan is a todo list of the scope from §3, in the order the changes must happen. No plan documents.
+- The plan is a todo list of the scope from §3, in the order the changes must happen.
 
 ## 6. Redo less
 
-**Bug, test failure or unexpected behavior, at every level:**
+**Bug, test failure or unexpected behavior:**
 
 1. Reproduce it and read the whole error, stack trace included.
 2. Trace the bad value back to where it starts (`graphify path` or `affected`, or search). Grep every caller, then fix the root cause once in the shared code.
@@ -98,7 +109,7 @@ Exit code 3 means the name is ambiguous: pick from the listed candidates. Exit c
 - At casual and medium: new non-trivial logic (a branch, loop, parser, money or security) leaves one small test.
 - A bug fix leaves a regression test that failed before the fix.
 
-## 7. Self-review (max, ultra)
+## 7. Self-review
 
 Read your own diff once before calling it done:
 
@@ -108,11 +119,13 @@ Read your own diff once before calling it done:
 - Errors handled where data could be lost. No secret, injection or unchecked input at a trust boundary.
 - A test covers each new branch.
 
+**Built-in reviews at ultra:** if the agent has them, also run its own code and security review. In Claude Code that is `code-review` with `xhigh`, then `security-review`. Never run `code-review` with `ultra` or `max`: those are billed reviews only the user starts.
+
 ## 8. Verify (every level)
 
 Never say done, fixed or passing until you have run the command that proves it in this turn and read its output. Show the command and its result line. If it could not run, say so.
 
-**Browser check:** at max and ultra, a change to a web page or UI is proven in a real browser. Load `playwright-skill`, open the changed page, exercise the change, and read the console for errors. Take a screenshot when the change is visual. At casual and medium, do this only when the user asks. If playwright-skill is not installed, say so and verify another way.
+**Browser check** for a change to a web page or UI: open the changed page, exercise the change, and read the console for errors. Take a screenshot when the change is visual. Without playwright-skill, say so and verify another way.
 
 ## 9. Other commands and the closing
 

@@ -1,9 +1,10 @@
 {
   "name": "hyperspeed",
-  "version": "1.0.0",
-  "description": "One self-contained /hyperspeed mode: read less (code graph), write less (smallest complete change), redo less (root cause, test first, verify), with auto, casual, medium, max and ultra levels.",
+  "version": "1.1.0",
+  "description": "One /hyperspeed mode that runs graphify, ponytail, superpowers and playwright-skill together: read less, write less, redo less. Levels auto, casual, medium, max and ultra (the default).",
   "author": {
     "name": "TsCrazyAndShi",
     "url": "https://github.com/TsCrazyAndShi"
-  }
+  },
+  "dependencies": ["superpowers", "ponytail", "graphify", "playwright-skill"]
 }

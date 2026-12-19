@@ -5,14 +5,14 @@ description: Use when the user types /hyperspeed-review, or asks to review a dif
 
 # /hyperspeed-review
 
-Read `../hyperspeed/SKILL.md`, relative to this skill's base directory, and review with its rules. Do not load other skills.
+Read `../hyperspeed/SKILL.md`, relative to this skill's base directory, and review with it.
 
-1. Pick the level by §1. Start the reply with `Hyperspeed review <level>`.
-2. **Blast radius:** if `graphify-out/graph.json` exists, run `graphify affected "<symbol>"` for each changed function or class. Read the callers it lists, not only the diff.
-3. **Size:** flag every line the change did not need, judged by §3's ladder.
-4. **Correctness and safety:** check the diff against §7's list.
-5. **At ultra:** also run the agent's built-in code review and security review if it has them. In Claude Code that is `code-review` with `xhigh`, then `security-review`. Never run `code-review` with `ultra` or `max`: those are billed reviews only the user starts.
+1. Pick the level by §1: the first argument, else the session's level, else `ultra`. Start the reply with `Hyperspeed review <level>`.
+2. **Blast radius:** if `graphify-out/graph.json` exists, run `graphify affected "<symbol>"` for each changed function or class (at max and ultra, `graphify update .` first). Read the callers it lists, not only the diff.
+3. **Size:** from medium up, invoke `ponytail:ponytail-review`. At casual, or without it, flag every line the change did not need by §3's ladder.
+4. **Correctness and safety:** check the diff against §7's list. At max, also run `code-review` with `high`. At ultra, run the built-in reviews in §7.
+5. **UI:** at max and ultra, check a changed web page or UI in a browser with `playwright-skill` (§8).
 
-Report one list, most severe first, duplicates removed. Each finding is one plain sentence with `file:line`. When the user asks to apply the findings, check each one against the code before changing anything, then verify by §8.
+Report one list, most severe first, duplicates removed. Each finding is one plain sentence with `file:line`. When the user asks to apply the findings, invoke `superpowers:receiving-code-review` (without it, check each finding against the code before changing anything), then verify by §8.
 
 Close as §9 says.
